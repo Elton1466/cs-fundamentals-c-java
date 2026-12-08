@@ -1,9 +1,10 @@
 # ==============================================================================
-# Makefile - jogo-blackjack-java (Blackjack / Jogo de 21 em Java)
-# Automação de compilação, testes e execução
+# Makefile - java-blackjack-cli (Java 17 OOP Blackjack Engine)
 # ==============================================================================
 
-MVN = mvn
+MVN ?= mvn
+
+.PHONY: all build test run clean
 
 all: build
 
@@ -14,9 +15,7 @@ test:
 	$(MVN) test
 
 run: build
-	java -jar target/jogo-blackjack-java-1.0.0.jar
+	java -jar target/java-blackjack-cli-2.0.0.jar
 
 clean:
 	$(MVN) clean
-
-.PHONY: all build test run clean
