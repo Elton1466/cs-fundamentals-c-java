@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  c-systems-build:
+    name: ISO C99 Build (gcc -Wall -Wextra)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: c-systems-and-algorithms
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Compile all C99 programs
+        run: make
+
+  java-modules-test:
+    name: Java 17 Maven Tests (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module:
+          - java-blackjack-cli
+          - java-task-manager-javafx
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: ${{ matrix.module }}/pom.xml
+
+      - name: Run Maven compile & JUnit 5 tests
+        run: mvn -B test

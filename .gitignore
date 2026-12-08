@@ -1,0 +1,19 @@
+# C compiled artifacts
+c-systems-and-algorithms/build/
+*.o
+*.out
+*.mem
+ListaDeContatos.txt
+
+# Java / Maven
+target/
+*.jar
+*.class
+*.db
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

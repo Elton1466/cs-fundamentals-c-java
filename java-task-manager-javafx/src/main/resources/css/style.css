@@ -1,0 +1,126 @@
+/* ==============================================================================
+   Design System CSS - lista-tarefas-javafx
+   ============================================================================== */
+
+.main-pane {
+    -fx-background-color: #0f172a;
+    -fx-font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+.header-box {
+    -fx-background-color: #1e293b;
+    -fx-padding: 15px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 8, 0, 0, 2);
+}
+
+.input-box {
+    -fx-padding: 5px 0px;
+}
+
+.task-input {
+    -fx-background-color: #334155;
+    -fx-text-fill: #f8fafc;
+    -fx-prompt-text-fill: #94a3b8;
+    -fx-font-size: 14px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 12px;
+}
+
+.task-input:focused {
+    -fx-border-color: #3b82f6;
+    -fx-border-radius: 6px;
+}
+
+.btn-primary {
+    -fx-background-color: #3b82f6;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #2563eb;
+}
+
+.filter-toolbar {
+    -fx-background-color: #1e293b;
+    -fx-border-color: transparent;
+    -fx-padding: 5px 0;
+}
+
+.filter-label {
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.toggle-filter {
+    -fx-background-color: #334155;
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 12px;
+    -fx-background-radius: 20px;
+    -fx-padding: 5px 15px;
+    -fx-cursor: hand;
+}
+
+.toggle-filter:selected {
+    -fx-background-color: #3b82f6;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.toggle-pending:selected {
+    -fx-background-color: #f59e0b;
+    -fx-text-fill: white;
+}
+
+.toggle-completed:selected {
+    -fx-background-color: #10b981;
+    -fx-text-fill: white;
+}
+
+.task-list {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 5px;
+}
+
+.task-list .list-cell {
+    -fx-background-color: #1e293b;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px 12px;
+    -fx-margin: 4px 0;
+    -fx-text-fill: #f8fafc;
+    -fx-effect: dropshadow(one-pass-box, rgba(0,0,0,0.2), 4, 0, 0, 1);
+}
+
+.task-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-effect: none;
+}
+
+.task-list .list-cell:hover {
+    -fx-background-color: #334155;
+}
+
+.btn-remove {
+    -fx-background-color: #ef4444;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 4px 10px;
+    -fx-cursor: hand;
+}
+
+.btn-remove:hover {
+    -fx-background-color: #dc2626;
+}
+
+.task-date {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 11px;
+}
