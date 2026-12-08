@@ -3,6 +3,7 @@ c-systems-and-algorithms/build/
 *.o
 *.out
 *.mem
+contacts.txt
 ListaDeContatos.txt
 
 # Java / Maven

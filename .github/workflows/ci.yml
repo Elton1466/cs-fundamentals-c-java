@@ -7,8 +7,8 @@ on:
     branches: ["main"]
 
 jobs:
-  c-systems-build:
-    name: ISO C99 Build (gcc -Wall -Wextra)
+  c-systems-build-and-test:
+    name: ISO C99 Build, ASan/UBSan Tests & Benchmark
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -17,11 +17,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Compile all C99 programs
-        run: make
+      - name: Build all C99 targets (-Wall -Wextra -Werror -Wpedantic)
+        run: make all
+
+      - name: Run C99 unit tests under AddressSanitizer & UBSan
+        run: make test
+
+      - name: Smoke test sorting benchmark and Neander assembler
+        run: |
+          make benchmark
+          ./build/neander_assembler examples/sum.asm /tmp/sum_ci.mem
+          test "$(wc -c < /tmp/sum_ci.mem)" -eq 516
 
   java-modules-test:
-    name: Java 17 Maven Tests (${{ matrix.module }})
+    name: Java 17 Maven Tests & JaCoCo (${{ matrix.module }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -43,5 +52,5 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.module }}/pom.xml
 
-      - name: Run Maven compile & JUnit 5 tests
+      - name: Run Maven compile, JUnit 5 tests & JaCoCo report
         run: mvn -B test
