@@ -1,317 +1,139 @@
-/*
- * ============================================================================
- * Programa: EDD_queue_stack.c - Gerenciador de Fila e Pilha (TAD)
- * Objetivo: Demonstracao de Tipos Abstratos de Dados (TAD) em C:
- *           - Fila (FIFO - First In, First Out)
- *           - Pilha (LIFO - Last In, First Out)
- * ============================================================================
- */
+#include "stack_queue_adt.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 
-#ifdef _WIN32
-  #include <windows.h>
-  #define LIMPAR_TELA() system("cls")
-#else
-  #define LIMPAR_TELA() printf("\033[H\033[2J")
-#endif
-
-#define N 10
-
-// ----------------------------------------------------------------------------
-// Definicao dos Tipos Abstratos de Dados (TADs)
-// ----------------------------------------------------------------------------
-typedef struct {
-    int itens[N];
-    int inicio;
-    int fim;
-} Fila;
-
-typedef struct {
-    int itens[N];
-    int topo;
-} Pilha;
-
-// Limpa o buffer de entrada do stdin
-static void limpar_buffer(void) {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF);
+void stack_init(IntStack *stack) {
+    if (!stack) return;
+    stack->top = NULL;
+    stack->size = 0;
 }
 
-// ----------------------------------------------------------------------------
-// Funcoes do TAD Fila (FIFO)
-// ----------------------------------------------------------------------------
-static void inicializarFila(Fila *f) {
-    if (!f) return;
-    f->inicio = 0;
-    f->fim = 0;
-}
-
-static int filaCheia(const Fila *f) {
-    return f ? (f->fim == N) : 1;
-}
-
-static int filaVazia(const Fila *f) {
-    return f ? (f->inicio == f->fim) : 1;
-}
-
-void inserirFila(Fila *f) {
-    if (!f) return;
-    if (filaCheia(f)) {
-        puts("\nA fila esta cheia! Remova um elemento antes de inserir.");
-    } else {
-        int novo;
-        printf("\nDigite o valor que gostaria de inserir na fila: ");
-        if (scanf("%d", &novo) == 1) {
-            f->itens[f->fim++] = novo;
-            printf("Valor %d inserido com sucesso!\n", novo);
-        }
+void stack_destroy(IntStack *stack) {
+    if (!stack) return;
+    IntNode *curr = stack->top;
+    while (curr) {
+        IntNode *next = curr->next;
+        free(curr);
+        curr = next;
     }
-    limpar_buffer();
-    puts("Pressione ENTER para continuar...");
-    getchar();
+    stack->top = NULL;
+    stack->size = 0;
 }
 
-void removerFila(Fila *f) {
-    if (!f) return;
-    if (filaVazia(f)) {
-        puts("\nA fila esta vazia, nao ha elementos para remover!");
-    } else {
-        int valorRemovido = f->itens[f->inicio];
-        printf("\nValor removido da fila: %d\n", valorRemovido);
-        for (int i = f->inicio; i < f->fim - 1; i++) {
-            f->itens[i] = f->itens[i + 1];
-        }
-        f->fim--;
+int stack_is_empty(const IntStack *stack) {
+    return (!stack || stack->size == 0) ? 1 : 0;
+}
+
+size_t stack_size(const IntStack *stack) {
+    return stack ? stack->size : 0;
+}
+
+int stack_push(IntStack *stack, int value) {
+    if (!stack) return 0;
+    IntNode *node = (IntNode *)malloc(sizeof(IntNode));
+    if (!node) return 0;
+    node->value = value;
+    node->next = stack->top;
+    stack->top = node;
+    stack->size++;
+    return 1;
+}
+
+int stack_pop(IntStack *stack, int *out_value) {
+    if (!stack || !stack->top) return 0;
+    IntNode *node = stack->top;
+    if (out_value) {
+        *out_value = node->value;
     }
-    limpar_buffer();
-    puts("Pressione ENTER para continuar...");
-    getchar();
+    stack->top = node->next;
+    free(node);
+    stack->size--;
+    return 1;
 }
 
-void exibirFila(const Fila *f) {
-    puts("\n\t======== FILA ========");
-    if (!f || filaVazia(f)) {
-        puts("\tA fila esta vazia!");
-    } else {
-        for (int i = f->inicio; i < f->fim; i++) {
-            printf("%d (Pos: %d) | ", f->itens[i], i + 1);
-        }
-        printf("\n");
+int stack_peek(const IntStack *stack, int *out_value) {
+    if (!stack || !stack->top || !out_value) return 0;
+    *out_value = stack->top->value;
+    return 1;
+}
+
+void queue_init(IntQueue *queue) {
+    if (!queue) return;
+    queue->front = NULL;
+    queue->rear = NULL;
+    queue->size = 0;
+}
+
+void queue_destroy(IntQueue *queue) {
+    if (!queue) return;
+    IntNode *curr = queue->front;
+    while (curr) {
+        IntNode *next = curr->next;
+        free(curr);
+        curr = next;
     }
-    puts("Pressione ENTER para continuar...");
-    getchar();
+    queue->front = NULL;
+    queue->rear = NULL;
+    queue->size = 0;
 }
 
-void verificarEstadoFila(const Fila *f) {
-    if (!f) return;
-    float ocupacao = (f->fim / (float)N) * 100.0f;
-    if (filaCheia(f)) {
-        printf("\nA fila esta cheia (%.2f%% ocupada)\n", ocupacao);
-    } else if (filaVazia(f)) {
-        printf("\nA fila esta vazia (%.2f%% ocupada)\n", ocupacao);
+int queue_is_empty(const IntQueue *queue) {
+    return (!queue || queue->size == 0) ? 1 : 0;
+}
+
+size_t queue_size(const IntQueue *queue) {
+    return queue ? queue->size : 0;
+}
+
+int queue_enqueue(IntQueue *queue, int value) {
+    if (!queue) return 0;
+    IntNode *node = (IntNode *)malloc(sizeof(IntNode));
+    if (!node) return 0;
+    node->value = value;
+    node->next = NULL;
+
+    if (queue->rear) {
+        queue->rear->next = node;
     } else {
-        printf("\nA fila possui elementos (%.2f%% ocupada)\n", ocupacao);
+        queue->front = node;
     }
-    puts("Pressione ENTER para continuar...");
-    getchar();
+    queue->rear = node;
+    queue->size++;
+    return 1;
 }
 
-void localizarFila(const Fila *f) {
-    if (!f) return;
-    if (filaVazia(f)) {
-        puts("\nA fila esta vazia, nao ha elementos para localizar!");
-    } else {
-        int valorLocalizar, encontrado = 0;
-        printf("\nDigite o valor que deseja localizar: ");
-        if (scanf("%d", &valorLocalizar) == 1) {
-            for (int i = f->inicio; i < f->fim; i++) {
-                if (f->itens[i] == valorLocalizar) {
-                    encontrado = 1;
-                    printf("Valor %d encontrado na posicao %d da fila.\n", valorLocalizar, i + 1);
-                    break;
-                }
+int queue_dequeue(IntQueue *queue, int *out_value) {
+    if (!queue || !queue->front) return 0;
+    IntNode *node = queue->front;
+    if (out_value) {
+        *out_value = node->value;
+    }
+    queue->front = node->next;
+    if (!queue->front) {
+        queue->rear = NULL;
+    }
+    free(node);
+    queue->size--;
+    return 1;
+}
+
+int queue_peek(const IntQueue *queue, int *out_value) {
+    if (!queue || !queue->front || !out_value) return 0;
+    *out_value = queue->front->value;
+    return 1;
+}
+
+int queue_find(const IntQueue *queue, int target, size_t *out_position) {
+    if (!queue) return 0;
+    size_t pos = 0;
+    for (const IntNode *curr = queue->front; curr != NULL; curr = curr->next) {
+        if (curr->value == target) {
+            if (out_position) {
+                *out_position = pos;
             }
-            if (!encontrado) {
-                printf("Valor %d nao encontrado na fila.\n", valorLocalizar);
-            }
+            return 1;
         }
+        pos++;
     }
-    limpar_buffer();
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// ----------------------------------------------------------------------------
-// Funcoes do TAD Pilha (LIFO)
-// ----------------------------------------------------------------------------
-static void inicializarPilha(Pilha *p) {
-    if (!p) return;
-    p->topo = 0;
-}
-
-static int pilhaCheia(const Pilha *p) {
-    return p ? (p->topo == N) : 1;
-}
-
-static int pilhaVazia(const Pilha *p) {
-    return p ? (p->topo == 0) : 1;
-}
-
-void inserirPilha(Pilha *p) {
-    if (!p) return;
-    if (pilhaCheia(p)) {
-        puts("\nA pilha esta cheia! Remova um elemento antes de inserir.");
-    } else {
-        int novo;
-        printf("\nDigite o valor que gostaria de inserir na pilha: ");
-        if (scanf("%d", &novo) == 1) {
-            p->itens[p->topo++] = novo;
-            printf("Valor %d empilhado com sucesso!\n", novo);
-        }
-    }
-    limpar_buffer();
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-void removerPilha(Pilha *p) {
-    if (!p) return;
-    if (pilhaVazia(p)) {
-        puts("\nA pilha esta vazia, nao ha elementos para remover!");
-    } else {
-        int valorRemovido = p->itens[--p->topo];
-        printf("\nValor desempilhado: %d\n", valorRemovido);
-    }
-    limpar_buffer();
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-void exibirPilha(const Pilha *p) {
-    puts("\n\t======== PILHA ========");
-    if (!p || pilhaVazia(p)) {
-        puts("\tA pilha esta vazia!");
-    } else {
-        for (int i = p->topo - 1; i >= 0; i--) {
-            if (i == p->topo - 1) {
-                printf("| %d | (topo)\n", p->itens[i]);
-            } else {
-                printf("| %d |\n", p->itens[i]);
-            }
-        }
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-void verificarEstadoPilha(const Pilha *p) {
-    if (!p) return;
-    float ocupacao = (p->topo / (float)N) * 100.0f;
-    if (pilhaVazia(p)) {
-        printf("\nA pilha esta vazia (%.2f%% ocupada)\n", ocupacao);
-    } else if (pilhaCheia(p)) {
-        printf("\nA pilha esta cheia (%.2f%% ocupada)\n", ocupacao);
-    } else {
-        printf("\nA pilha possui elementos (%.2f%% ocupada)\n", ocupacao);
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// ----------------------------------------------------------------------------
-// Menus interativos
-// ----------------------------------------------------------------------------
-void menuFila(Fila *f) {
-    int menu = 0;
-    do {
-        LIMPAR_TELA();
-        puts("\n\t---------- MENU FILA (FIFO) ----------");
-        puts("1 - Inserir elemento (Enqueue)");
-        puts("2 - Remover elemento (Dequeue)");
-        puts("3 - Exibir elementos");
-        puts("4 - Verificar estado da fila");
-        puts("5 - Localizar elemento");
-        puts("6 - Voltar ao menu principal");
-        printf("\nEscolha uma opcao: ");
-
-        if (scanf("%d", &menu) != 1) {
-            menu = 0;
-        }
-        limpar_buffer();
-
-        switch (menu) {
-            case 1: inserirFila(f); break;
-            case 2: removerFila(f); break;
-            case 3: exibirFila(f); break;
-            case 4: verificarEstadoFila(f); break;
-            case 5: localizarFila(f); break;
-            case 6: puts("Voltando ao menu principal..."); break;
-            default: puts("Opcao invalida! Pressione ENTER."); getchar(); break;
-        }
-    } while (menu != 6);
-}
-
-void menuPilha(Pilha *p) {
-    int menu = 0;
-    do {
-        LIMPAR_TELA();
-        puts("\n\t---------- MENU PILHA (LIFO) ----------");
-        puts("1 - Inserir elemento (Push)");
-        puts("2 - Remover elemento (Pop)");
-        puts("3 - Exibir pilha");
-        puts("4 - Verificar estado da pilha");
-        puts("5 - Voltar ao menu principal");
-        printf("\nEscolha uma opcao: ");
-
-        if (scanf("%d", &menu) != 1) {
-            menu = 0;
-        }
-        limpar_buffer();
-
-        switch (menu) {
-            case 1: inserirPilha(p); break;
-            case 2: removerPilha(p); break;
-            case 3: exibirPilha(p); break;
-            case 4: verificarEstadoPilha(p); break;
-            case 5: puts("Voltando ao menu principal..."); break;
-            default: puts("Opcao invalida! Pressione ENTER."); getchar(); break;
-        }
-    } while (menu != 5);
-}
-
-int main(void) {
-    Fila fila;
-    Pilha pilha;
-
-    inicializarFila(&fila);
-    inicializarPilha(&pilha);
-
-    int op = 0;
-    do {
-        LIMPAR_TELA();
-        puts("//////////////////////////////////////");
-        puts("\tESTRUTURA DE DADOS (TAD)");
-        puts("//////////////////////////////////////");
-        puts("\nQual estrutura gostaria de acessar?");
-        puts("1 - FILA (FIFO)");
-        puts("2 - PILHA (LIFO)");
-        puts("3 - Sair do programa");
-        printf("\nDigite uma opcao: ");
-
-        if (scanf("%d", &op) != 1) {
-            op = 0;
-        }
-        limpar_buffer();
-
-        switch (op) {
-            case 1: menuFila(&fila); break;
-            case 2: menuPilha(&pilha); break;
-            case 3: printf("Saindo do programa...\n"); break;
-            default: puts("Opcao invalida! Pressione ENTER."); getchar(); break;
-        }
-    } while (op != 3);
-
     return 0;
 }

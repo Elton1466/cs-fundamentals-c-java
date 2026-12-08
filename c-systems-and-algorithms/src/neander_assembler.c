@@ -1,141 +1,192 @@
-/*
- * ============================================================================
- * Programa: Montador / Assembler para a Arquitetura Neander
- * Objetivo: Converte um arquivo de texto (.txt) contendo instrucoes Assembly 
- *           Neander em um arquivo binario (.mem) compativel com o simulador.
- * ============================================================================
- * Exemplo de entrada (.txt):
- *   LDA 80
- *   NOT
- *   ADD 81
- *   STA 83
- *   HLT
- * ============================================================================
- */
+#include "neander_assembler.h"
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
-// Valores de opcode das instrucoes na Arquitetura Neander
-static const int INST[11] = {0, 16, 32, 48, 64, 80, 96, 128, 144, 160, 240};
+typedef struct {
+    const char *mnemonic;
+    uint8_t opcode;
+    int has_operand;
+} NeanderOpcodeEntry;
 
-// Cabecalho padrao exigido pelo simulador Neander (.mem)
-static const unsigned char CABECALHO[4] = {3, 78, 68, 82};
+static const NeanderOpcodeEntry OPCODE_TABLE[] = {
+    {"NOP", 0x00u, 0},
+    {"STA", 0x10u, 1},
+    {"LDA", 0x20u, 1},
+    {"ADD", 0x30u, 1},
+    {"OR",  0x40u, 1},
+    {"AND", 0x50u, 1},
+    {"NOT", 0x60u, 0},
+    {"JMP", 0x80u, 1},
+    {"JN",  0x90u, 1},
+    {"JZ",  0xA0u, 1},
+    {"HLT", 0xF0u, 0}
+};
 
-// Converte string para maiusculas de forma portavel (ISO C)
-static void to_upper_str(char *str) {
-    if (!str) return;
-    for (int i = 0; str[i]; i++) {
+static const uint8_t NEANDER_MAGIC_HEADER[NEANDER_HEADER_SIZE] = {0x03u, 0x4Eu, 0x44u, 0x52u};
+
+static void to_upper_ascii(char *str) {
+    for (size_t i = 0; str[i] != '\0'; i++) {
         str[i] = (char)toupper((unsigned char)str[i]);
     }
 }
 
-// Converte string hexadecimal para numero decimal
-static int hex_para_decimal(const char *hex) {
-    int decimal = 0;
-    if (hex && sscanf(hex, "%x", &decimal) == 1) {
-        return decimal;
+static const NeanderOpcodeEntry *lookup_opcode(const char *mnemonic) {
+    size_t count = sizeof(OPCODE_TABLE) / sizeof(OPCODE_TABLE[0]);
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(OPCODE_TABLE[i].mnemonic, mnemonic) == 0) {
+            return &OPCODE_TABLE[i];
+        }
     }
-    return 0;
+    return NULL;
 }
 
-int main() {
-    FILE *arquivo = NULL;
-    FILE *neander = NULL;
-    char nome[100];
-    char opcode[16];
-    char endereco[16];
-    int num;
-
-    printf("Digite o nome do arquivo txt (deve estar no mesmo diretorio): ");
-    if (scanf("%99s", nome) != 1) {
-        puts("\nErro ao ler o nome do arquivo.\n");
-        return 1;
+int neander_parse_hex_byte(const char *token, uint8_t *out_value) {
+    if (!token || !out_value || token[0] == '\0') {
+        return 0;
+    }
+    if (token[0] == '+' || token[0] == '-') {
+        return 0;
     }
 
-    arquivo = fopen(nome, "r");
-    if (arquivo == NULL) {
-        printf("\nErro: Arquivo '%s' nao encontrado.\n", nome);
-        return 1;
+    const char *hex_part = token;
+    if (token[0] == '0' && (token[1] == 'x' || token[1] == 'X')) {
+        hex_part = token + 2;
     }
-
-    neander = fopen("prog1.mem", "wb");
-    if (neander == NULL) {
-        puts("\nErro: Nao foi possivel criar o arquivo 'prog1.mem'.\n");
-        fclose(arquivo);
-        return 1;
+    if (hex_part[0] == '\0') {
+        return 0;
     }
-
-    printf("\nGerando prog1.mem ...\n");
-
-    // Escreve o cabecalho fixo no arquivo .mem
-    fwrite(CABECALHO, sizeof(unsigned char), sizeof(CABECALHO), neander);
-
-    // Le e processa instrucao por instrucao
-    while (fscanf(arquivo, "%15s", opcode) == 1) {
-        to_upper_str(opcode);
-
-        if (strcmp(opcode, "NOP") == 0) {
-            fwrite(&INST[0], 2, 1, neander);
-        } else if (strcmp(opcode, "STA") == 0) {
-            fwrite(&INST[1], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "LDA") == 0) {
-            fwrite(&INST[2], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "ADD") == 0) {
-            fwrite(&INST[3], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "OR") == 0) {
-            fwrite(&INST[4], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "AND") == 0) {
-            fwrite(&INST[5], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "NOT") == 0) {
-            fwrite(&INST[6], 2, 1, neander);
-        } else if (strcmp(opcode, "JMP") == 0) {
-            fwrite(&INST[7], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "JN") == 0) {
-            fwrite(&INST[8], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "JZ") == 0) {
-            fwrite(&INST[9], 2, 1, neander);
-            if (fscanf(arquivo, "%15s", endereco) == 1) {
-                num = hex_para_decimal(endereco);
-                fwrite(&num, 2, 1, neander);
-            }
-        } else if (strcmp(opcode, "HLT") == 0) {
-            fwrite(&INST[10], 2, 1, neander);
+    for (size_t i = 0; hex_part[i] != '\0'; i++) {
+        if (!isxdigit((unsigned char)hex_part[i])) {
+            return 0;
         }
     }
 
-    fclose(arquivo);
-    fclose(neander);
-    printf("Arquivo 'prog1.mem' gerado com sucesso!\n");
-    return 0;
+    errno = 0;
+    char *endptr = NULL;
+    unsigned long parsed = strtoul(hex_part, &endptr, 16);
+    if (errno != 0 || endptr == hex_part || *endptr != '\0' || parsed > 0xFFul) {
+        return 0;
+    }
+
+    *out_value = (uint8_t)parsed;
+    return 1;
+}
+
+static void strip_comment(char *line) {
+    char *comment = strchr(line, ';');
+    if (comment != NULL) {
+        *comment = '\0';
+    }
+}
+
+NeanderAssembleResult neander_assemble_file(const char *input_path, const char *output_path) {
+    NeanderAssembleResult result;
+    memset(&result, 0, sizeof(result));
+    result.status = NEANDER_OK;
+
+    if (!input_path || !output_path) {
+        result.status = NEANDER_ERR_IO;
+        snprintf(result.error_message, sizeof(result.error_message), "Input and output paths are required.");
+        return result;
+    }
+
+    FILE *src = fopen(input_path, "r");
+    if (!src) {
+        result.status = NEANDER_ERR_IO;
+        snprintf(result.error_message, sizeof(result.error_message), "Could not open source file: %s", input_path);
+        return result;
+    }
+
+    uint8_t memory[NEANDER_MEM_CELLS];
+    memset(memory, 0, sizeof(memory));
+    size_t addr = 0;
+    size_t line_num = 0;
+    char line_buf[256];
+
+    while (fgets(line_buf, (int)sizeof(line_buf), src) != NULL) {
+        line_num++;
+        strip_comment(line_buf);
+
+        char mnemonic[32];
+        char operand_tok[32];
+        char extra_tok[32];
+        int tokens = sscanf(line_buf, "%31s %31s %31s", mnemonic, operand_tok, extra_tok);
+        if (tokens <= 0) {
+            continue;
+        }
+
+        to_upper_ascii(mnemonic);
+        const NeanderOpcodeEntry *entry = lookup_opcode(mnemonic);
+        if (!entry) {
+            result.status = NEANDER_ERR_UNKNOWN_OPCODE;
+            result.error_line = line_num;
+            snprintf(result.error_message, sizeof(result.error_message),
+                     "Line %zu: unknown mnemonic '%s'.", line_num, mnemonic);
+            fclose(src);
+            return result;
+        }
+
+        size_t needed = entry->has_operand ? 2u : 1u;
+        if (addr + needed > NEANDER_MEM_CELLS) {
+            result.status = NEANDER_ERR_MEMORY_OVERFLOW;
+            result.error_line = line_num;
+            snprintf(result.error_message, sizeof(result.error_message),
+                     "Line %zu: program exceeds 256-byte Neander memory limit.", line_num);
+            fclose(src);
+            return result;
+        }
+
+        memory[addr++] = entry->opcode;
+
+        if (entry->has_operand) {
+            if (tokens < 2) {
+                result.status = NEANDER_ERR_MISSING_OPERAND;
+                result.error_line = line_num;
+                snprintf(result.error_message, sizeof(result.error_message),
+                         "Line %zu: instruction '%s' requires a hex operand (00..FF).", line_num, mnemonic);
+                fclose(src);
+                return result;
+            }
+            uint8_t operand_val = 0;
+            if (!neander_parse_hex_byte(operand_tok, &operand_val)) {
+                result.status = NEANDER_ERR_INVALID_OPERAND;
+                result.error_line = line_num;
+                snprintf(result.error_message, sizeof(result.error_message),
+                         "Line %zu: invalid hex operand '%s' (expected 00..FF).", line_num, operand_tok);
+                fclose(src);
+                return result;
+            }
+            memory[addr++] = operand_val;
+        }
+    }
+    fclose(src);
+
+    FILE *dst = fopen(output_path, "wb");
+    if (!dst) {
+        result.status = NEANDER_ERR_IO;
+        snprintf(result.error_message, sizeof(result.error_message), "Could not create output file: %s", output_path);
+        return result;
+    }
+
+    uint8_t image[NEANDER_MEM_FILE_SIZE];
+    memcpy(image, NEANDER_MAGIC_HEADER, NEANDER_HEADER_SIZE);
+    for (size_t i = 0; i < NEANDER_MEM_CELLS; i++) {
+        /* Explicit little-endian 16-bit cell encoding independent of host endianness. */
+        image[NEANDER_HEADER_SIZE + (i * 2)] = memory[i];
+        image[NEANDER_HEADER_SIZE + (i * 2) + 1] = 0x00u;
+    }
+
+    size_t written = fwrite(image, 1, sizeof(image), dst);
+    if (fclose(dst) != 0 || written != sizeof(image)) {
+        result.status = NEANDER_ERR_IO;
+        snprintf(result.error_message, sizeof(result.error_message), "Failed writing complete .mem image.");
+        return result;
+    }
+
+    result.words_written = addr;
+    return result;
 }

@@ -1,337 +1,245 @@
-/*
- * ============================================================================
- * Programa: AgendaDeContatos.c - Gerenciador de Contatos
- * Objetivo: Gestao de contatos com cadastro, edicao, exclusao, busca exata,
- *           busca parcial (substring), ordenacao alfabetica (qsort) e exportacao
- *           para arquivo texto.
- * ============================================================================
- */
+#include "contact_manager.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-  #include <windows.h>
-  #define LIMPAR_TELA() system("cls")
-#else
-  #define LIMPAR_TELA() printf("\033[H\033[2J")
-#endif
-
-#define MAX_CONTATOS 100
-
-// Estrutura otimizada para armazenar os dados de um contato
-typedef struct {
-    char nome[100];
-    char email[100];
-    char telefone[20];
-    char aniversario[15];
-} Contato;
-
-typedef struct {
-    Contato itens[MAX_CONTATOS];
-    int quantidade;
-} Agenda;
-
-// Limpa o buffer de entrada do stdin
-static void limpar_buffer(void) {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF);
-}
-
-// Remove o caractere de nova linha '\n' deixado pelo fgets
-static void remover_quebra_linha(char *str) {
-    if (str) {
-        str[strcspn(str, "\r\n")] = '\0';
-    }
-}
-
-// Funcao de comparacao para qsort (ordem alfabetica por nome)
-static int compararContatos(const void *a, const void *b) {
-    const Contato *contatoA = (const Contato *)a;
-    const Contato *contatoB = (const Contato *)b;
-    return strcmp(contatoA->nome, contatoB->nome);
-}
-
-// Ordena os contatos em ordem alfabetica
-void ordenarAgenda(Agenda *agenda) {
-    if (!agenda || agenda->quantidade <= 1) return;
-    qsort(agenda->itens, agenda->quantidade, sizeof(Contato), compararContatos);
-}
-
-// Exibe os detalhes de um contato (passagem por ponteiro constante para economia de stack)
-void exibirContato(const Contato *contato) {
-    if (!contato) return;
-    printf("NOME               : %s\n", contato->nome);
-    printf("EMAIL              : %s\n", contato->email);
-    printf("TELEFONE           : %s\n", contato->telefone);
-    printf("DATA DE ANIVERSARIO: %s\n", contato->aniversario);
-    puts("----------------------------------------");
-}
-
-// Cadastra um novo contato na agenda
-void cadastrarContato(Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== ADICIONAR NOVO CONTATO ======");
-    if (agenda->quantidade >= MAX_CONTATOS) {
-        puts("A agenda esta cheia! Exclua um contato antes de adicionar novo.\n");
-    } else {
-        Contato *novo = &agenda->itens[agenda->quantidade];
-
-        printf("Nome (ex.: Silvio Santos): ");
-        if (fgets(novo->nome, sizeof(novo->nome), stdin)) {
-            remover_quebra_linha(novo->nome);
-        }
-
-        printf("Email (ex.: silvio@email.com): ");
-        if (fgets(novo->email, sizeof(novo->email), stdin)) {
-            remover_quebra_linha(novo->email);
-        }
-
-        printf("Telefone (ex.: 11 91234-5678): ");
-        if (fgets(novo->telefone, sizeof(novo->telefone), stdin)) {
-            remover_quebra_linha(novo->telefone);
-        }
-
-        printf("Data de aniversario (ex.: DD/MM/AAAA): ");
-        if (fgets(novo->aniversario, sizeof(novo->aniversario), stdin)) {
-            remover_quebra_linha(novo->aniversario);
-        }
-
-        agenda->quantidade++;
-        puts("\nContato cadastrado com sucesso!");
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// Busca exata por nome
-void buscarContato(const Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== BUSCAR CONTATO ======");
-    if (agenda->quantidade == 0) {
-        puts("Lista vazia, adicione um contato!\n");
-    } else {
-        char busca[100];
-        printf("Digite o nome exato do contato: ");
-        if (fgets(busca, sizeof(busca), stdin)) {
-            remover_quebra_linha(busca);
-
-            int encontrado = 0;
-            for (int i = 0; i < agenda->quantidade; i++) {
-                if (strcmp(busca, agenda->itens[i].nome) == 0) {
-                    puts("\nContato encontrado:");
-                    exibirContato(&agenda->itens[i]);
-                    encontrado = 1;
-                    break;
-                }
-            }
-            if (!encontrado) {
-                puts("Contato nao encontrado!\n");
-            }
+static int is_blank_str(const char *str) {
+    if (!str) return 1;
+    for (size_t i = 0; str[i] != '\0'; i++) {
+        if (!isspace((unsigned char)str[i])) {
+            return 0;
         }
     }
-    puts("Pressione ENTER para continuar...");
-    getchar();
+    return 1;
 }
 
-// Busca por substring no nome
-void buscarContatoParcial(const Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== BUSCAR CONTATO PARCIAL ======");
-    if (agenda->quantidade == 0) {
-        puts("Lista vazia, adicione um contato!\n");
-    } else {
-        char busca[100];
-        printf("Digite parte do nome do contato: ");
-        if (fgets(busca, sizeof(busca), stdin)) {
-            remover_quebra_linha(busca);
-
-            int encontrado = 0;
-            for (int i = 0; i < agenda->quantidade; i++) {
-                if (strstr(agenda->itens[i].nome, busca) != NULL) {
-                    puts("\nResultado encontrado:");
-                    exibirContato(&agenda->itens[i]);
-                    encontrado = 1;
-                }
-            }
-            if (!encontrado) {
-                puts("Nenhum contato encontrado com esse termo!\n");
-            }
-        }
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// Edita os dados de um contato
-void alterarContato(Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== ALTERAR CONTATO ======");
-    if (agenda->quantidade == 0) {
-        puts("Lista vazia, adicione um contato!\n");
-    } else {
-        char alterar[100];
-        printf("Digite o nome do contato que gostaria de alterar: ");
-        if (fgets(alterar, sizeof(alterar), stdin)) {
-            remover_quebra_linha(alterar);
-
-            int encontrado = 0;
-            for (int i = 0; i < agenda->quantidade; i++) {
-                if (strcmp(alterar, agenda->itens[i].nome) == 0) {
-                    encontrado = 1;
-                    puts("\nCONTATO ATUAL:");
-                    exibirContato(&agenda->itens[i]);
-
-                    puts("Atualize as novas informacoes do contato:");
-                    printf("Novo Nome: ");
-                    if (fgets(agenda->itens[i].nome, sizeof(agenda->itens[i].nome), stdin)) {
-                        remover_quebra_linha(agenda->itens[i].nome);
-                    }
-
-                    printf("Novo Email: ");
-                    if (fgets(agenda->itens[i].email, sizeof(agenda->itens[i].email), stdin)) {
-                        remover_quebra_linha(agenda->itens[i].email);
-                    }
-
-                    printf("Novo Telefone: ");
-                    if (fgets(agenda->itens[i].telefone, sizeof(agenda->itens[i].telefone), stdin)) {
-                        remover_quebra_linha(agenda->itens[i].telefone);
-                    }
-
-                    printf("Nova Data de Aniversario: ");
-                    if (fgets(agenda->itens[i].aniversario, sizeof(agenda->itens[i].aniversario), stdin)) {
-                        remover_quebra_linha(agenda->itens[i].aniversario);
-                    }
-
-                    puts("\nContato atualizado com sucesso!");
-                    break;
-                }
-            }
-            if (!encontrado) {
-                puts("Contato nao encontrado!\n");
-            }
-        }
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// Exclui um contato da agenda
-void apagarContato(Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== APAGAR CONTATO ======");
-    if (agenda->quantidade == 0) {
-        puts("Lista vazia, adicione um contato!\n");
-    } else {
-        char apagar[100];
-        printf("Digite o nome do contato que gostaria de apagar: ");
-        if (fgets(apagar, sizeof(apagar), stdin)) {
-            remover_quebra_linha(apagar);
-
-            int encontrado = 0;
-            for (int i = 0; i < agenda->quantidade; i++) {
-                if (strcmp(apagar, agenda->itens[i].nome) == 0) {
-                    encontrado = 1;
-                    puts("\nCONTATO SELECIONADO:");
-                    exibirContato(&agenda->itens[i]);
-
-                    for (int j = i; j < agenda->quantidade - 1; j++) {
-                        agenda->itens[j] = agenda->itens[j + 1];
-                    }
-                    agenda->quantidade--;
-                    puts("Contato apagado com sucesso!\n");
-                    break;
-                }
-            }
-            if (!encontrado) {
-                puts("Contato nao encontrado!\n");
-            }
-        }
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// Exibe a lista ordenada de contatos
-void exibirContatos(Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== LISTA DE CONTATOS (A - Z) ======");
-    if (agenda->quantidade == 0) {
-        puts("Lista vazia, cadastre um contato!\n");
-    } else {
-        ordenarAgenda(agenda);
-        for (int i = 0; i < agenda->quantidade; i++) {
-            exibirContato(&agenda->itens[i]);
-        }
-    }
-    puts("Pressione ENTER para continuar...");
-    getchar();
-}
-
-// Exporta contatos para um arquivo de texto
-void criarTXT(const Agenda *agenda) {
-    if (!agenda) return;
-    puts("\n\t====== EXPORTANDO CONTATOS ======");
-
-    FILE *arquivo = fopen("ListaDeContatos.txt", "w");
-    if (arquivo == NULL) {
-        puts("Erro ao abrir o arquivo para escrita!");
+static void copy_sanitized(char *dst, size_t dst_size, const char *src) {
+    if (!dst || dst_size == 0) return;
+    if (!src) {
+        dst[0] = '\0';
         return;
     }
-
-    if (agenda->quantidade == 0) {
-        fprintf(arquivo, "Nenhum contato cadastrado.\n");
-    } else {
-        for (int i = 0; i < agenda->quantidade; i++) {
-            fprintf(arquivo, "NOME: %s\n", agenda->itens[i].nome);
-            fprintf(arquivo, "EMAIL: %s\n", agenda->itens[i].email);
-            fprintf(arquivo, "TELEFONE: %s\n", agenda->itens[i].telefone);
-            fprintf(arquivo, "ANIVERSARIO: %s\n", agenda->itens[i].aniversario);
-            fprintf(arquivo, "------------------------\n");
+    size_t j = 0;
+    for (size_t i = 0; src[i] != '\0' && j + 1 < dst_size; i++) {
+        char ch = src[i];
+        if (ch == '\r' || ch == '\n') {
+            continue;
         }
-        puts("Contatos salvos em 'ListaDeContatos.txt' com sucesso!");
+        /* Replace delimiter '|' so pipe-delimited persistence stays unambiguous. */
+        dst[j++] = (ch == '|') ? '/' : ch;
     }
-    fclose(arquivo);
+    dst[j] = '\0';
 }
 
-// Menu principal da agenda
-void menuAgenda(Agenda *agenda) {
-    int menu = 0;
-    do {
-        LIMPAR_TELA();
-        puts("\t================= MENU AGENDA =================");
-        puts("\t1 - Adicionar novo contato");
-        puts("\t2 - Editar dados de um contato");
-        puts("\t3 - Excluir um contato");
-        puts("\t4 - Buscar um contato (nome exato)");
-        puts("\t5 - Buscar contato (termo parcial)");
-        puts("\t6 - Mostrar todos os contatos (A-Z)");
-        puts("\t7 - Salvar em TXT e Sair");
-        printf("\nDigite uma opcao: ");
-
-        if (scanf("%d", &menu) != 1) {
-            menu = 0;
+static int str_case_equal(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    while (*a && *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return 0;
         }
-        limpar_buffer();
-
-        switch (menu) {
-            case 1: cadastrarContato(agenda); break;
-            case 2: alterarContato(agenda); break;
-            case 3: apagarContato(agenda); break;
-            case 4: buscarContato(agenda); break;
-            case 5: buscarContatoParcial(agenda); break;
-            case 6: exibirContatos(agenda); break;
-            case 7: criarTXT(agenda); puts("Saindo do programa..."); break;
-            default: puts("Opcao invalida! Pressione ENTER."); getchar(); break;
-        }
-    } while (menu != 7);
+        a++;
+        b++;
+    }
+    return (*a == '\0' && *b == '\0') ? 1 : 0;
 }
 
-int main(void) {
-    Agenda agenda;
-    agenda.quantidade = 0;
+static int str_case_contains(const char *haystack, const char *needle) {
+    if (!haystack || !needle) return 0;
+    if (needle[0] == '\0') return 1;
 
-    menuAgenda(&agenda);
+    size_t needle_len = strlen(needle);
+    for (size_t i = 0; haystack[i] != '\0'; i++) {
+        size_t j = 0;
+        while (j < needle_len && haystack[i + j] != '\0' &&
+               tolower((unsigned char)haystack[i + j]) == tolower((unsigned char)needle[j])) {
+            j++;
+        }
+        if (j == needle_len) {
+            return 1;
+        }
+    }
     return 0;
+}
+
+static int compare_contacts_by_name(const void *lhs, const void *rhs) {
+    const Contact *a = (const Contact *)lhs;
+    const Contact *b = (const Contact *)rhs;
+    const unsigned char *pa = (const unsigned char *)a->name;
+    const unsigned char *pb = (const unsigned char *)b->name;
+    while (*pa && *pb) {
+        int ca = tolower(*pa);
+        int cb = tolower(*pb);
+        if (ca != cb) {
+            return ca - cb;
+        }
+        pa++;
+        pb++;
+    }
+    return tolower(*pa) - tolower(*pb);
+}
+
+void contact_book_init(ContactBook *book) {
+    if (!book) return;
+    book->items = NULL;
+    book->count = 0;
+    book->capacity = 0;
+}
+
+void contact_book_destroy(ContactBook *book) {
+    if (!book) return;
+    free(book->items);
+    book->items = NULL;
+    book->count = 0;
+    book->capacity = 0;
+}
+
+static int ensure_capacity(ContactBook *book, size_t min_capacity) {
+    if (book->capacity >= min_capacity) {
+        return 1;
+    }
+    size_t new_cap = book->capacity == 0 ? 16u : book->capacity * 2u;
+    if (new_cap < min_capacity) {
+        new_cap = min_capacity;
+    }
+    Contact *grown = (Contact *)realloc(book->items, new_cap * sizeof(Contact));
+    if (!grown) {
+        return 0;
+    }
+    book->items = grown;
+    book->capacity = new_cap;
+    return 1;
+}
+
+int contact_book_add(ContactBook *book, const Contact *contact) {
+    if (!book || !contact || is_blank_str(contact->name)) {
+        return 0;
+    }
+    if (!ensure_capacity(book, book->count + 1)) {
+        return 0;
+    }
+    Contact clean;
+    copy_sanitized(clean.name, sizeof(clean.name), contact->name);
+    copy_sanitized(clean.email, sizeof(clean.email), contact->email);
+    copy_sanitized(clean.phone, sizeof(clean.phone), contact->phone);
+    copy_sanitized(clean.birthday, sizeof(clean.birthday), contact->birthday);
+
+    book->items[book->count++] = clean;
+    return 1;
+}
+
+int contact_book_find_exact(const ContactBook *book, const char *name, size_t *out_index) {
+    if (!book || !name) return 0;
+    for (size_t i = 0; i < book->count; i++) {
+        if (str_case_equal(book->items[i].name, name)) {
+            if (out_index) {
+                *out_index = i;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+size_t contact_book_search_partial(const ContactBook *book, const char *query,
+                                   size_t *out_indices, size_t max_results) {
+    if (!book || !query) return 0;
+    size_t found = 0;
+    for (size_t i = 0; i < book->count; i++) {
+        if (str_case_contains(book->items[i].name, query)) {
+            if (out_indices && found < max_results) {
+                out_indices[found] = i;
+            }
+            found++;
+        }
+    }
+    return found;
+}
+
+int contact_book_update(ContactBook *book, const char *existing_name, const Contact *updated) {
+    if (!book || !existing_name || !updated || is_blank_str(updated->name)) {
+        return 0;
+    }
+    size_t idx = 0;
+    if (!contact_book_find_exact(book, existing_name, &idx)) {
+        return 0;
+    }
+    copy_sanitized(book->items[idx].name, sizeof(book->items[idx].name), updated->name);
+    copy_sanitized(book->items[idx].email, sizeof(book->items[idx].email), updated->email);
+    copy_sanitized(book->items[idx].phone, sizeof(book->items[idx].phone), updated->phone);
+    copy_sanitized(book->items[idx].birthday, sizeof(book->items[idx].birthday), updated->birthday);
+    return 1;
+}
+
+int contact_book_remove(ContactBook *book, const char *name) {
+    size_t idx = 0;
+    if (!contact_book_find_exact(book, name, &idx)) {
+        return 0;
+    }
+    for (size_t i = idx; i + 1 < book->count; i++) {
+        book->items[i] = book->items[i + 1];
+    }
+    book->count--;
+    return 1;
+}
+
+void contact_book_sort_by_name(ContactBook *book) {
+    if (!book || book->count < 2) return;
+    qsort(book->items, book->count, sizeof(Contact), compare_contacts_by_name);
+}
+
+int contact_book_save_file(const ContactBook *book, const char *path) {
+    if (!book || !path) return 0;
+    FILE *fp = fopen(path, "w");
+    if (!fp) return 0;
+
+    fprintf(fp, "# name|email|phone|birthday\n");
+    for (size_t i = 0; i < book->count; i++) {
+        const Contact *c = &book->items[i];
+        fprintf(fp, "%s|%s|%s|%s\n", c->name, c->email, c->phone, c->birthday);
+    }
+    return fclose(fp) == 0 ? 1 : 0;
+}
+
+int contact_book_load_file(ContactBook *book, const char *path) {
+    if (!book || !path) return 0;
+    FILE *fp = fopen(path, "r");
+    if (!fp) return 0;
+
+    char line[512];
+    while (fgets(line, (int)sizeof(line), fp) != NULL) {
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '\0' || line[0] == '#') {
+            continue;
+        }
+
+        char *p1 = strchr(line, '|');
+        if (!p1) continue;
+        *p1 = '\0';
+
+        char *p2 = strchr(p1 + 1, '|');
+        if (!p2) continue;
+        *p2 = '\0';
+
+        char *p3 = strchr(p2 + 1, '|');
+        if (!p3) continue;
+        *p3 = '\0';
+
+        Contact parsed;
+        copy_sanitized(parsed.name, sizeof(parsed.name), line);
+        copy_sanitized(parsed.email, sizeof(parsed.email), p1 + 1);
+        copy_sanitized(parsed.phone, sizeof(parsed.phone), p2 + 1);
+        copy_sanitized(parsed.birthday, sizeof(parsed.birthday), p3 + 1);
+
+        if (!is_blank_str(parsed.name)) {
+            if (!contact_book_add(book, &parsed)) {
+                fclose(fp);
+                return 0;
+            }
+        }
+    }
+
+    fclose(fp);
+    return 1;
 }
