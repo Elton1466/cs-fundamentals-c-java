@@ -120,7 +120,13 @@
     -fx-background-color: #dc2626;
 }
 
+.task-title {
+    -fx-text-fill: #f8fafc;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+}
+
 .task-date {
-    -fx-text-fill: #64748b;
+    -fx-text-fill: #94a3b8;
     -fx-font-size: 11px;
 }

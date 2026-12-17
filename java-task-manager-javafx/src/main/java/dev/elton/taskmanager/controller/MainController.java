@@ -111,6 +111,7 @@ public class MainController {
         TaskCell() {
             super();
             deleteButton.getStyleClass().add("btn-remove");
+            titleLabel.getStyleClass().add("task-title");
             dateLabel.getStyleClass().add("task-date");
 
             textVBox.getChildren().addAll(titleLabel, dateLabel);

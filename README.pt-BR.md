@@ -32,6 +32,27 @@ O `cs-fundamentals-c-java` consolida três projetos fundamentais de engenharia d
 - **[`java-task-manager-javafx/`](java-task-manager-javafx/) (Java 17 + JavaFX 17 + SQLite + JUnit 5):**
   - Aplicação desktop (`dev.elton.taskmanager`) em MVC + injeção de dependência (`TaskRepository` → `SqliteTaskDAO`), queries parametrizadas com `PreparedStatement` e `enum TaskFilter`, recuperação de chaves geradas (`RETURN_GENERATED_KEYS`), validação de linhas afetadas e testes JUnit 5 isolados com `@TempDir`.
 
+### Capturas Visuais dos Módulos
+
+#### ISO C99 — Benchmark de Ordenação, Montador Neander & Testes ASan/UBSan
+<p align="center">
+  <img src="docs/images/c99-benchmark-and-neander.svg" alt="Benchmark C99 de 7 Algoritmos, Montador Neander e Testes ASan/UBSan" width="920" />
+</p>
+
+#### JavaFX 17 + SQLite — Gerenciador de Tarefas Desktop (MVC + Repository)
+<p align="center">
+  <img src="docs/images/javafx-task-manager.png" alt="Interface Desktop do Gerenciador de Tarefas em JavaFX 17 e SQLite" width="720" />
+</p>
+
+<details>
+<summary>Ver captura do Blackjack Multiplayer CLI (Java 17, cartas ASCII e saldo BigDecimal)</summary>
+
+<p align="center">
+  <img src="docs/images/java-blackjack-cli.svg" alt="Mesa e Resultados do Blackjack Multiplayer em Java 17 CLI" width="840" />
+</p>
+
+</details>
+
 ## 3. Instalação e Execução
 
 ### Pré-requisitos
@@ -70,7 +91,7 @@ make -C java-task-manager-javafx run
 
 ## 5. Autor & Transparência
 
-**Elton Lima Araujo** — Graduando em Sistemas de Informação com experiência profissional em operações de plataformas e sistemas no mercado financeiro.  
+**Elton Lima Araujo** — Graduando em Sistemas de Informação.  
 [LinkedIn](https://www.linkedin.com/in/elton-lima-araujo/) · [Portfólio](https://portfolio-elton-araujo.vercel.app/) · [E-mail](mailto:eltonlimaaraujo@outlook.com)
 
 *Nota sobre uso de IA: Ferramentas de IA foram utilizadas como apoio na refatoração arquitetural, expansão dos testes em C99/Java, configuração de CI/JaCoCo e documentação. Todas as decisões de engenharia, revisões de código e validações foram conduzidas e verificadas pelo autor.*

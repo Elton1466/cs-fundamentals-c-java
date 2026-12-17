@@ -36,6 +36,27 @@ Foundational Computer Science exercises (assemblers, sorting algorithms, linked 
 - **[`java-task-manager-javafx/`](java-task-manager-javafx/) (Java 17 + JavaFX 17 + SQLite + JUnit 5):**
   - Desktop task manager (`dev.elton.taskmanager`) structured with MVC + `TaskRepository` dependency injection, `SqliteTaskDAO` using parameterized `PreparedStatement` queries (`TaskFilter` enum), `RETURN_GENERATED_KEYS`, `executeUpdate() > 0` row verification, and isolated `@TempDir` JUnit 5 integration tests.
 
+### Visual Showcase
+
+#### ISO C99 — Sorting Benchmark, Neander Assembler & ASan/UBSan Tests
+<p align="center">
+  <img src="docs/images/c99-benchmark-and-neander.svg" alt="ISO C99 Sorting Benchmark, Neander Assembler, and ASan/UBSan Test Output" width="920" />
+</p>
+
+#### JavaFX 17 + SQLite — Desktop Task Manager (MVC + Repository)
+<p align="center">
+  <img src="docs/images/javafx-task-manager.png" alt="JavaFX 17 and SQLite Desktop Task Manager GUI" width="720" />
+</p>
+
+<details>
+<summary>View Java 17 Multiplayer Blackjack CLI capture (ASCII cards &amp; BigDecimal payouts)</summary>
+
+<p align="center">
+  <img src="docs/images/java-blackjack-cli.svg" alt="Java 17 Multiplayer Blackjack CLI Table and Round Results" width="840" />
+</p>
+
+</details>
+
 ## 4. Technology Stack
 
 | Module | Technologies | Verification |
@@ -72,6 +93,7 @@ flowchart TD
 ```text
 cs-fundamentals-c-java/
 ├── .github/workflows/ci.yml                 # C99 ASan/UBSan + benchmark + JDK 17 Maven matrix
+├── docs/images/                             # Captured terminal SVGs & JavaFX desktop screenshot
 ├── Makefile                                 # Unified root targets: build, test, benchmark, clean
 ├── c-systems-and-algorithms/
 │   ├── include/                             # Public C99 headers (neander, sorting, adt, contacts)
@@ -172,7 +194,7 @@ make test-java
 
 ## 13. Author & Transparency
 
-**Elton Lima Araujo** — B.S. Information Systems student with professional experience in financial market platform operations.  
+**Elton Lima Araujo** — B.S. Information Systems student.  
 [LinkedIn](https://www.linkedin.com/in/elton-lima-araujo/) · [Portfolio](https://portfolio-elton-araujo.vercel.app/) · [Email](mailto:eltonlimaaraujo@outlook.com)
 
 *AI Assistance Note: AI coding tools were used as a development assistant during architectural refactoring, C99/Java unit test expansion, CI/JaCoCo configuration, and documentation. All engineering decisions, code reviews, and test validations were conducted and verified by the author.*
